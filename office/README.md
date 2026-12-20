@@ -11,7 +11,7 @@ The EGX viewer is a separate read-only page. No external network calls or tradin
 - `node --permission --allow-fs-read=. --test --test-isolation=none office/egx.test.mjs` — 15/15.
 - `node --permission --allow-fs-read=. --test --test-isolation=none office/activepieces.test.mjs` — 6/6.
 - Local original dev server: 8 HTTP checks passed (health, instruments, daily candles, missing marker, cross-origin, malformed parameter, foreign host, HTML).
-- GUI test attempted but Chromium executable unavailable; app.mjs syntax checked, browser QA pending. No actual Binance, EGX, or Rattle binary tests.
+- Local Playwright Chromium unavailable; app.mjs syntax checked. Deployed Pages opened successfully in cloud Chrome; EGP/USD switch and missing CSV rejection verified visually. Chart axis clipping identified and corrected in source; redeployment verification required. Full CSV upload/export and mobile QA pending. No actual Binance, EGX, or Rattle binary tests.
 - Activepieces manual synthetic-only flow created, published, tested and executed on 2026-12-20. Result Run Succeeded; elapsed 908 ms, Code 102 ms. Manual trigger, no schedule or calls out. Cloud step uses fixed synthetic fixture if no payload. No licensed/real data transmitted. Actual CSV-to-cloud end-to-end connection remains pending. Internal project/run links intentionally omitted from public repository.
 
 ## Data rights
