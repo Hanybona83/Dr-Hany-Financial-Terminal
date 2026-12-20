@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {demo,summary} from '../docs/egx/market.mjs';
+import {code} from './activepieces-code.mjs';
+const p=summary(demo());
+test('synthetic summary accepted',async()=>assert.equal((await code({payload:p})).symbol,'FAIT'));
+test('stable dedupe key',async()=>assert.equal((await code({payload:p})).dedupeKey,(await code({payload:p})).dedupeKey));
+test('licensed data blocked at cloud boundary',async()=>assert.rejects(code({payload:{...p,classification:'user-authorized-eod'}})));
+test('invalid currency rejected',async()=>assert.rejects(code({payload:{...p,currency:'USD'}})));
+test('invalid close rejected',async()=>assert.rejects(code({payload:{...p,close:NaN}})));
+test('unknown input keys never forwarded',async()=>assert.equal('private' in await code({payload:{...p,private:'synthetic test'}}),false));
