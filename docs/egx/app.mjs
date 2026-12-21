@@ -1,6 +1,6 @@
 import {demo, demoCsv, parseBoundEod, summary, trainingHandoff, SYMBOLS} from './market.mjs?v=2';
 const el=id=>document.getElementById(id);
-let current;
+let current, requestId=0;
 const number=n=>n===null?'—':n.toLocaleString('en-US',{maximumFractionDigits:4});
 function render(data){
   current=data; const s=summary(data);
@@ -18,13 +18,13 @@ function render(data){
   ctx.strokeStyle='#78e6df';ctx.lineWidth=3;ctx.beginPath();a.forEach((c,i)=>i?ctx.lineTo(x(i),y(c.c)):ctx.moveTo(x(i),y(c.c)));ctx.stroke();
   ctx.fillText(a[0].date,100,h-15);ctx.fillText(a.at(-1).date,w-125,h-15);
 }
-el('demo').addEventListener('click',()=>{el('error').textContent='';render(demo(el('symbol').value))});
-el('symbol').addEventListener('change',()=>{el('error').textContent='';render(demo(el('symbol').value))});
+el('demo').addEventListener('click',()=>{requestId++;el('error').textContent='';render(demo(el('symbol').value))});
+el('symbol').addEventListener('change',()=>{requestId++;el('error').textContent='';render(demo(el('symbol').value))});
 function download(content,type,name){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 el('template').addEventListener('click',()=>download(demoCsv(el('symbol').value),'text/csv','egx-synthetic-'+el('symbol').value+'.csv'));
 el('sample').addEventListener('click',()=>{el('csv').value=demoCsv(el('symbol').value);el('synthetic').checked=true;el('file').value='';el('load').click()});
 el('symbol').addEventListener('change',()=>{el('csv').value='';el('file').value='';el('synthetic').checked=false;el('permit').checked=false;el('source').value=''});
-el('load').addEventListener('click',async()=>{try{const f=el('file').files[0],pasted=el('csv').value.trim();if((!f&&!pasted)||(f&&pasted)||(f&&f.size>2_000_000))throw Error('اختر ملفًا واحدًا أو الصق CSV فقط، بحد أقصى 2MB');const symbol=el('symbol').value;render(parseBoundEod(f?await f.text():pasted,{symbol,currency:SYMBOLS[symbol],provenance:el('source').value,authorized:el('permit').checked,synthetic:el('synthetic').checked}));el('error').textContent=''}catch(e){el('error').textContent='لم يتم قبول الملف: '+e.message}});
+el('load').addEventListener('click',async()=>{const id=++requestId;try{const f=el('file').files[0],pasted=el('csv').value.trim();if((!f&&!pasted)||(f&&pasted)||(f&&f.size>2_000_000))throw Error('اختر ملفًا واحدًا أو الصق CSV فقط، بحد أقصى 2MB');const symbol=el('symbol').value,opts={symbol,currency:SYMBOLS[symbol],provenance:el('source').value,authorized:el('permit').checked,synthetic:el('synthetic').checked};const contents=f?await f.text():pasted;if(id!==requestId)return;render(parseBoundEod(contents,opts));el('error').textContent=''}catch(e){if(id===requestId)el('error').textContent='لم يتم قبول الملف؛ تظهر آخر بيانات ناجحة. '+e.message}});
 el('export').addEventListener('click',()=>download(JSON.stringify(summary(current),null,2),'application/json','egx-summary-'+current.symbol+'.json'));
 el('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(trainingHandoff(current));el('copyStatus').textContent='تم النسخ'}catch{el('payload').select();el('copyStatus').textContent='حدد النص وانسخه يدويًا'}});
 render(demo());
