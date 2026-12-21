@@ -35,3 +35,26 @@ export function demo(symbol='FAIT') {
   }
   return parseEod(lines.join('\n'),{symbol,currency,synthetic:true});
 }
+
+// Bind every row to the selected security and currency; never infer these from price.
+const BOUND_HEADER='symbol,currency,date,open,high,low,close,volume';
+export function parseBoundEod(csv,opts={}) {
+  if(typeof csv!=='string'||csv.length>2_000_000)throw Error('Invalid or oversized file');
+  const lines=csv.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+  if(lines.shift()!==BOUND_HEADER)throw Error('Expected symbol,currency,date,open,high,low,close,volume');
+  if(!Object.hasOwn(SYMBOLS,opts.symbol)||SYMBOLS[opts.symbol]!==opts.currency)throw Error('Symbol/currency mismatch');
+  const rows=lines.map(line=>{const a=line.split(',');if(a.length!==8||a[0]!==opts.symbol||a[1]!==opts.currency)throw Error('Mixed or mismatched instruments/currencies');return a.slice(2).join(',')});
+  // Only the built-in, deterministic fixture may carry the synthetic label.
+  if(opts.synthetic===true&&csv.replace(/^\uFEFF/,'').trim().replace(/\r\n/g,'\n')!==demoCsv(opts.symbol).trim())throw Error('Only the exact built-in training CSV qualifies as synthetic');
+  return parseEod(['date,open,high,low,close,volume',...rows].join('\n'),opts);
+}
+export function demoCsv(symbol='FAIT'){
+  const d=demo(symbol);
+  return [BOUND_HEADER,...d.candles.map(c=>[symbol,d.currency,c.date,c.o,c.h,c.l,c.c,c.v].join(','))].join('\n')+'\n';
+}
+export function trainingHandoff(data){
+  if(data.classification!=='synthetic')throw Error('Only the built-in training fixture may leave this page');
+  const expected=summary(demo(data.symbol)),got=summary(data);
+  if(JSON.stringify(expected)!==JSON.stringify(got))throw Error('Training fixture mismatch');
+  return JSON.stringify(expected,null,2);
+}
